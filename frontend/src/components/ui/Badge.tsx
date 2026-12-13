@@ -27,7 +27,7 @@ const STAGE_COLORS: Record<string, string> = {
 export function Badge({ value }: { value: string }) {
   const cls = STAGE_COLORS[value] ?? 'bg-ink-50 text-ink-400'
   return (
-    <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${cls}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide ${cls}`}>
       {value}
     </span>
   )

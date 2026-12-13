@@ -59,9 +59,11 @@ microsaas_demo/
 
 ### Backend
 
+Requires Python 3.11 or newer.
+
 ```bash
 cd backend
-python -m venv venv
+python3.11 -m venv venv       # Windows: py -3.11 -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env            # edit SECRET_KEY and admin credentials
@@ -69,6 +71,8 @@ uvicorn app.main:app --reload   # runs on http://localhost:8000
 ```
 
 On first run, it creates the SQLite DB, your first admin login (from `.env`), and sample pricing data automatically. API docs: `http://localhost:8000/docs`.
+
+After login, `/` shows a full-width prompt with editable suggestions and a local guide. Send opens `/chat`, which adds sidebar navigation and keeps the question, response, and follow-up composer together. Conversation state stays in memory while navigating the authenticated app; refresh starts an empty chat without replaying provider requests. New chat returns to the home prompt. Business metrics and daily reminders are at `/dashboard`, and other authenticated pages retain floating chat. Chat uses Google Gemini Flash-Lite when `GEMINI_API_KEY` is set in `backend/.env`. It is read-only and sends aggregate counts and totals from business records—never database customer names, contact details, addresses, or notes. The messages you type are also sent to Gemini, so do not include identifying details. Without a key, the rest of the app still works and chat displays a configuration message.
 
 ### Frontend
 

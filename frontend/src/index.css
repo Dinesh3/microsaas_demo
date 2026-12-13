@@ -3,11 +3,14 @@
 @tailwind utilities;
 
 html, body, #root {
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
   @apply bg-canvas text-ink font-body antialiased;
+  background-image:
+    radial-gradient(ellipse at 8% -10%, rgba(37, 99, 235, 0.06), transparent 34rem),
+    radial-gradient(ellipse at 100% 0%, rgba(124, 58, 237, 0.05), transparent 30rem);
 }
 
 h1, h2, h3, h4 {
@@ -15,21 +18,214 @@ h1, h2, h3, h4 {
 }
 
 ::selection {
-  background-color: #C08A3E33;
+  background-color: #DBEAFE;
 }
 
-.blueprint-rule {
-  background-image: repeating-linear-gradient(
-    to right,
-    #12232E14 0px,
-    #12232E14 1px,
-    transparent 1px,
-    transparent 8px
-  );
-  height: 1px;
+.surface-card {
+  @apply rounded-2xl border border-ink-100/80 bg-white shadow-card;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.surface-card:hover {
+  @apply border-ink-100 shadow-elevated;
+  transform: translateY(-1px);
+}
+
+.app-sidebar {
+  background: #faf9fc;
+  border-right: 1px solid #e8e5ef;
+}
+
+.sidebar-link {
+  @apply flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm font-medium text-ink-600 transition-all duration-200;
+}
+
+.sidebar-link:hover {
+  @apply border-violet/10 bg-violet/5 text-violet;
+}
+
+.sidebar-link-active {
+  @apply border-violet/10 bg-violet/10 text-violet;
+}
+
+.sidebar-link-active:hover {
+  @apply border-violet/20 bg-violet/10 text-violet;
+}
+
+.sidebar-link svg {
+  @apply h-[18px] w-[18px] shrink-0;
+}
+
+.workspace-topbar {
+  @apply border-b border-ink-100/70 bg-white/85 backdrop-blur-xl;
+}
+
+.brand-mark {
+  background: linear-gradient(145deg, #2563eb, #7c3aed);
+  color: white;
+  box-shadow: 0 7px 18px rgba(37, 99, 235, 0.2);
+}
+
+.status-dot {
+  @apply h-2 w-2 rounded-full bg-brass;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.10);
+}
+
+.user-avatar {
+  @apply flex h-9 w-9 items-center justify-center rounded-full border border-ink-100 bg-white text-sm font-bold text-ink;
+}
+
+.stat-card {
+  @apply relative min-h-36 overflow-hidden;
+}
+
+.stat-card::after {
+  content: "";
+  position: absolute;
+  top: -2.75rem;
+  right: -2rem;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.08), transparent);
+  pointer-events: none;
+}
+
+.stat-icon {
+  @apply flex h-10 w-10 items-center justify-center rounded-xl bg-brass-50 text-brass;
+}
+
+.dashboard-hero {
+  position: relative;
+  overflow: hidden;
+  color: #17243b;
+  background:
+    radial-gradient(ellipse at 82% 18%, rgba(124, 58, 237, 0.09), transparent 21rem),
+    linear-gradient(115deg, #ffffff 0%, #eff6ff 54%, #f3efff 100%);
+  border: 1px solid #dfe6f0;
+  box-shadow: 0 8px 30px rgba(37, 99, 235, 0.04);
+}
+
+.dashboard-hero::after {
+  content: "";
+  position: absolute;
+  right: 12%;
+  bottom: -7rem;
+  width: 18rem;
+  height: 18rem;
+  border: 1px solid rgba(124, 58, 237, 0.08);
+  border-radius: 9999px;
+  box-shadow:
+    0 0 0 2.5rem rgba(124, 58, 237, 0.025),
+    0 0 0 5rem rgba(37, 99, 235, 0.02);
+  pointer-events: none;
+}
+
+.hero-date {
+  @apply relative z-10 shrink-0 rounded-2xl border border-white bg-white/70 px-5 py-4;
+}
+
+.login-shell {
+  background:
+    radial-gradient(ellipse at 88% 5%, rgba(124, 58, 237, 0.08), transparent 28rem),
+    #f7f9fd;
+}
+
+.login-visual {
+  position: relative;
+  overflow: hidden;
+  color: white;
+  background:
+    radial-gradient(ellipse at 75% 16%, rgba(124, 58, 237, 0.4), transparent 24rem),
+    linear-gradient(145deg, #1e3a8a 0%, #17243b 53%, #0f172a 100%);
+}
+
+.login-visual::after {
+  content: "";
+  position: absolute;
+  right: -8rem;
+  bottom: -13rem;
+  width: 33rem;
+  height: 33rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 9999px;
+  box-shadow:
+    0 0 0 3rem rgba(255, 255, 255, 0.025),
+    0 0 0 6rem rgba(255, 255, 255, 0.02);
+  pointer-events: none;
+}
+
+.login-form-panel {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(37, 99, 235, 0.06), transparent 22rem),
+    #f7f9fd;
+}
+
+.chat-panel {
+  width: min(420px, calc(100vw - 2rem));
+  height: min(620px, calc(100dvh - 6rem));
+}
+
+.home-assistant {
+  position: relative;
+  display: flex;
+  min-height: calc(100dvh - 180px);
+  padding: clamp(2rem, 6vh, 5rem) 0 2rem;
+  isolation: isolate;
+}
+
+.home-assistant::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 22% -1rem -1rem;
+  background:
+    radial-gradient(ellipse at 15% 55%, rgba(125, 211, 252, 0.25), transparent 55%),
+    radial-gradient(ellipse at 60% 75%, rgba(167, 139, 250, 0.25), transparent 60%);
+  filter: blur(30px);
+  pointer-events: none;
+}
+
+.home-assistant-active {
+  height: max(520px, calc(100dvh - 160px));
+  min-height: 0;
+  padding-top: 0;
+}
+
+.home-composer {
+  box-shadow: 0 20px 50px -18px rgba(86, 63, 139, 0.24);
+}
+
+.chat-header {
+  background: linear-gradient(110deg, #2563eb 0%, #6354df 65%, #7c3aed 100%);
 }
 
 .focus-ring:focus-visible {
-  outline: 2px solid #C08A3E;
-  outline-offset: 2px;
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  .home-assistant-active {
+    height: max(360px, calc(100dvh - 240px));
+  }
+
+  .app-sidebar {
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  .sidebar-link {
+    @apply px-3 py-2 text-xs;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

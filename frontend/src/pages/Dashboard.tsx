@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { Card, StatCard } from '../components/ui/Card'
-import { useAuth } from '../lib/auth'
 
 type Summary = {
   total_customers: number
@@ -27,10 +26,14 @@ function fmtINR(n: number) {
 }
 
 export default function Dashboard() {
-  const { user } = useAuth()
   const [summary, setSummary] = useState<Summary | null>(null)
   const [briefing, setBriefing] = useState<Briefing | null>(null)
   const [forgetting, setForgetting] = useState<string[]>([])
+  const today = new Intl.DateTimeFormat('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date())
 
   useEffect(() => {
     api.get('/dashboard/summary').then((r) => setSummary(r.data))
@@ -40,21 +43,25 @@ export default function Dashboard() {
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-ink">Good to see you, {user?.name?.split(' ')[0]}</h1>
-        <p className="text-ink-400 text-sm mt-1">{briefing?.summary ?? 'Loading your daily briefing…'}</p>
-      </div>
+      <details open className="rounded-3xl border border-ink-100 bg-white/70 p-4 sm:p-6">
+        <summary className="focus-ring cursor-pointer text-sm font-bold text-ink sm:text-base">Today&apos;s business overview <span className="ml-2 text-xs font-normal text-ink-400">{today}</span></summary>
+        <p className="mb-6 mt-4 text-sm leading-6 text-ink-400">{briefing?.summary ?? 'Loading your daily briefing…'}</p>
+        <section aria-label="Business snapshot" className="min-w-0">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-extrabold tracking-tight text-ink">Business snapshot</h2>
+            <span className="rounded-full border border-ink-100 bg-white px-3 py-1 text-[10px] font-semibold text-ink-400">At a glance</span>
+          </div>
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <StatCard label="Customers" value={summary ? String(summary.total_customers) : '—'} />
+            <StatCard label="Active quotations" value={summary ? String(summary.active_quotations) : '—'} />
+            <StatCard label="Pipeline value" value={summary ? fmtINR(summary.pipeline_value) : '—'} />
+            <StatCard label="Outstanding payments" value={summary ? fmtINR(summary.outstanding_payments) : '—'} />
+            <StatCard label="Open tasks" value={summary ? String(summary.open_tasks) : '—'} />
+            <StatCard label="Upcoming appointments" value={summary ? String(summary.upcoming_appointments) : '—'} />
+          </div>
+        </section>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
-        <StatCard label="Customers" value={summary ? String(summary.total_customers) : '—'} />
-        <StatCard label="Active quotations" value={summary ? String(summary.active_quotations) : '—'} />
-        <StatCard label="Pipeline value" value={summary ? fmtINR(summary.pipeline_value) : '—'} />
-        <StatCard label="Outstanding payments" value={summary ? fmtINR(summary.outstanding_payments) : '—'} />
-        <StatCard label="Open tasks" value={summary ? String(summary.open_tasks) : '—'} />
-        <StatCard label="Upcoming appointments" value={summary ? String(summary.upcoming_appointments) : '—'} />
-      </div>
-
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <h2 className="font-display text-base font-semibold text-ink mb-1">What am I forgetting?</h2>
           <p className="text-xs text-ink-400 mb-4">AI agent scan across customers and quotations gone quiet.</p>
@@ -116,6 +123,7 @@ export default function Dashboard() {
           </ul>
         </Card>
       </div>
+      </details>
     </div>
   )
 }

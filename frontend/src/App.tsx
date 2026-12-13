@@ -31,7 +31,9 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route element={<ProtectedLayout />}>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/" element={null} />
+            <Route path="/chat" element={null} />
+            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/customers" element={<Customers />} />
             <Route path="/appointments" element={<Appointments />} />
             <Route path="/quotations" element={<Quotations />} />

@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     FIRST_ADMIN_NAME: str = "Business Owner"
 
     BACKEND_CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.1-flash-lite"
 
     @property
     def cors_origins(self) -> List[str]:
