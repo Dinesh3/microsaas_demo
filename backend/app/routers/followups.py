@@ -4,7 +4,7 @@ from datetime import datetime
 from app.db.session import get_db
 from app.models.followup import FollowUp
 from app.schemas.followup import FollowUpCreate, FollowUpUpdate, FollowUpOut
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/followups", tags=["followups"])
 
@@ -41,7 +41,7 @@ def update_followup(
 
 
 @router.delete("/{followup_id}")
-def delete_followup(followup_id: str, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def delete_followup(followup_id: str, db: Session = Depends(get_db), _=Depends(require_admin)):
     followup = db.query(FollowUp).filter(FollowUp.id == followup_id).first()
     if not followup:
         raise HTTPException(status_code=404, detail="Follow-up not found")

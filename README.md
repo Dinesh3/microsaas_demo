@@ -74,6 +74,19 @@ On first run, it creates the SQLite DB, your first admin login (from `.env`), an
 
 After login, `/` shows a full-width prompt with editable suggestions and a local guide. Send opens `/chat`, which adds sidebar navigation and keeps the question, response, and follow-up composer together. Conversation state stays in memory while navigating the authenticated app; refresh starts an empty chat without replaying provider requests. New chat returns to the home prompt. Business metrics and daily reminders are at `/dashboard`, and other authenticated pages retain floating chat. Chat uses Google Gemini Flash-Lite when `GEMINI_API_KEY` is set in `backend/.env`. It is read-only and sends aggregate counts and totals from business records—never database customer names, contact details, addresses, or notes. The messages you type are also sent to Gemini, so do not include identifying details. Without a key, the rest of the app still works and chat displays a configuration message.
 
+### Production database migrations
+
+Development continues to create missing tables at startup. Production does not: set `ENVIRONMENT=production`, back up the database, and run migrations explicitly before starting the API:
+
+```bash
+cd backend
+python -m alembic upgrade head
+```
+
+For a **fresh** production database, `upgrade head` creates the schema. For a database that has already been created by an older app version, do not run the initial migration blindly: back up the database, run `python -m app.db.verify_schema` to confirm that its schema matches the current models, and only then run `python -m alembic stamp head` to mark the baseline. If the verifier reports schema differences, stop and prepare a reviewed data-preserving migration first. After stamping, `python -m alembic check` can verify migration head and model consistency.
+
+Production also requires a unique `SECRET_KEY` of at least 32 characters and a non-default `FIRST_ADMIN_PASSWORD`; startup rejects the development defaults. Keep `.env` out of source control and container build contexts.
+
 ### Frontend
 
 ```bash
@@ -88,13 +101,13 @@ Log in with the admin email/password you set in `backend/.env` (defaults: `admin
 
 ### Switching database (SQLite → PostgreSQL)
 
-Nothing to change in code. In `backend/.env`:
+Set the connection string in `backend/.env` (the PostgreSQL driver is already pinned in `requirements.txt`):
 
 ```
 DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<database>
 ```
 
-Install `psycopg2-binary` is already in `requirements.txt`. Restart the backend — tables are created automatically via `Base.metadata.create_all`. For a production setup, swap that for Alembic migrations (the package is already in `requirements.txt`, just not wired up yet).
+For production, also set `ENVIRONMENT=production` and the required secrets, then run `python -m alembic upgrade head` before starting the API. Do not expect production startup to create or alter database tables.
 
 ## 4. Pushing this to your GitHub repo
 

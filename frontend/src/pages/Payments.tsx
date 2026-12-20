@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button'
 import { Input, Label, Select } from '../components/ui/Input'
 import { Badge } from '../components/ui/Badge'
 import { Modal } from '../components/ui/Modal'
+import { useAuth } from '../lib/auth'
 
 type Customer = { id: string; name: string }
 type Payment = {
@@ -15,6 +16,8 @@ type Payment = {
 const TYPES = ['Advance', 'Stage Payment', 'Final Payment']
 
 export default function Payments() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [payments, setPayments] = useState<Payment[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
   const [open, setOpen] = useState(false)
@@ -56,7 +59,7 @@ export default function Payments() {
           <h1 className="text-2xl font-semibold text-ink">Payments</h1>
           <p className="text-ink-400 text-sm mt-1">Advance, stage and final payments — outstanding balances always visible.</p>
         </div>
-        <Button onClick={() => setOpen(true)}>+ New Payment Schedule</Button>
+        {isAdmin && <Button onClick={() => setOpen(true)}>+ New Payment Schedule</Button>}
       </div>
 
       <Card className="p-0 overflow-hidden">
@@ -80,7 +83,7 @@ export default function Payments() {
                 <td className="px-4 py-3 text-right text-ink">₹{p.amount_paid.toLocaleString('en-IN')}</td>
                 <td className="px-4 py-3"><Badge value={p.status} /></td>
                 <td className="px-4 py-3 text-right">
-                  {p.status !== 'Paid' && (
+                  {isAdmin && p.status !== 'Paid' && (
                     <Button variant="ghost" className="!px-2 !py-1 !text-xs" onClick={() => recordPayment(p.id, p.amount_paid, p.amount_due)}>
                       Record payment
                     </Button>
@@ -94,6 +97,8 @@ export default function Payments() {
           </tbody>
         </table>
       </Card>
+
+      {!isAdmin && <p className="mt-3 text-xs text-ink-400">Only administrators can create payment schedules or record payments.</p>}
 
       <Modal open={open} onClose={() => setOpen(false)} title="New Payment Schedule">
         <div className="space-y-4">

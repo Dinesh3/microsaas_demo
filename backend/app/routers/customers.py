@@ -6,7 +6,7 @@ from datetime import datetime
 from app.db.session import get_db
 from app.models.customer import Customer
 from app.schemas.customer import CustomerCreate, CustomerUpdate, CustomerOut
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/customers", tags=["customers"])
 
@@ -59,7 +59,7 @@ def update_customer(
 
 
 @router.delete("/{customer_id}")
-def delete_customer(customer_id: str, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def delete_customer(customer_id: str, db: Session = Depends(get_db), _=Depends(require_admin)):
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")

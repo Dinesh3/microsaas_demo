@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models.quotation import Product
 from app.schemas.quotation import ProductCreate, ProductOut
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/products", tags=["products"])
 
@@ -14,7 +14,7 @@ def list_products(db: Session = Depends(get_db), _=Depends(get_current_user)):
 
 
 @router.post("", response_model=ProductOut)
-def create_product(payload: ProductCreate, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def create_product(payload: ProductCreate, db: Session = Depends(get_db), _=Depends(require_admin)):
     product = Product(**payload.model_dump())
     db.add(product)
     db.commit()
@@ -23,7 +23,7 @@ def create_product(payload: ProductCreate, db: Session = Depends(get_db), _=Depe
 
 
 @router.put("/{product_id}", response_model=ProductOut)
-def update_product(product_id: str, payload: ProductCreate, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def update_product(product_id: str, payload: ProductCreate, db: Session = Depends(get_db), _=Depends(require_admin)):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
@@ -35,7 +35,7 @@ def update_product(product_id: str, payload: ProductCreate, db: Session = Depend
 
 
 @router.delete("/{product_id}")
-def delete_product(product_id: str, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def delete_product(product_id: str, db: Session = Depends(get_db), _=Depends(require_admin)):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")

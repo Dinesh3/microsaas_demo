@@ -9,8 +9,9 @@ from io import BytesIO
 from app.db.session import get_db
 from app.models.quotation import Quotation, QuotationItem, Product, QuotationStatus
 from app.models.customer import Customer
+from app.models.user import User, UserRole
 from app.schemas.quotation import QuotationCreate, QuotationUpdate, QuotationOut
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/quotations", tags=["quotations"])
 
@@ -31,15 +32,11 @@ def _price_items(db: Session, items):
     cost_total = 0.0
 
     for item in items:
-        product = None
-        if item.product_id:
-            product = db.query(Product).filter(Product.id == item.product_id).first()
-        elif item.product_name:
-            product = db.query(Product).filter(Product.name.ilike(item.product_name)).first()
+        product = db.query(Product).filter(Product.id == item.product_id).first()
+        if not product:
+            raise HTTPException(status_code=404, detail=f"Product not found: {item.product_id}")
 
-        unit_price = item.unit_price if item.unit_price is not None else (
-            product.standard_selling_price if product else 0
-        )
+        unit_price = product.standard_selling_price
         line_total = round(unit_price * item.quantity, 2)
         subtotal += line_total
 
@@ -52,9 +49,9 @@ def _price_items(db: Session, items):
         priced.append(
             QuotationItem(
                 product_id=product.id if product else item.product_id,
-                product_name=item.product_name,
+                product_name=product.name,
                 quantity=item.quantity,
-                unit=item.unit,
+                unit=product.unit,
                 unit_price=unit_price,
                 line_total=line_total,
             )
@@ -74,7 +71,15 @@ def list_quotations(customer_id: str = None, db: Session = Depends(get_db), _=De
 
 
 @router.post("", response_model=QuotationOut)
-def create_quotation(payload: QuotationCreate, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def create_quotation(
+    payload: QuotationCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if payload.discount and current_user.role != UserRole.admin:
+        raise HTTPException(status_code=403, detail="Admin access required to apply a quotation discount")
+    if payload.transport_cost and current_user.role != UserRole.admin:
+        raise HTTPException(status_code=403, detail="Admin access required to set quotation transport cost")
     customer = db.query(Customer).filter(Customer.id == payload.customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -83,6 +88,9 @@ def create_quotation(payload: QuotationCreate, db: Session = Depends(get_db), _=
         db, payload.items
     )
 
+    before_discount = subtotal + labour_total + installation_total + payload.transport_cost + tax_total
+    if payload.discount > before_discount:
+        raise HTTPException(status_code=422, detail="Discount cannot exceed the quotation total")
     total_value = subtotal + labour_total + installation_total + payload.transport_cost + tax_total - payload.discount
     estimated_cost = cost_total + labour_total + installation_total + payload.transport_cost
     estimated_profit = total_value - estimated_cost - tax_total
@@ -117,15 +125,25 @@ def create_quotation(payload: QuotationCreate, db: Session = Depends(get_db), _=
 
 
 @router.post("/{quotation_id}/revise", response_model=QuotationOut)
-def revise_quotation(quotation_id: str, payload: QuotationCreate, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def revise_quotation(
+    quotation_id: str,
+    payload: QuotationCreate,
+    db: Session = Depends(get_db),
+    _=Depends(require_admin),
+):
     """Create a new version of an existing quotation (e.g. customer requested changes)."""
     original = db.query(Quotation).filter(Quotation.id == quotation_id).first()
     if not original:
         raise HTTPException(status_code=404, detail="Quotation not found")
+    if payload.customer_id != original.customer_id:
+        raise HTTPException(status_code=422, detail="A quotation revision must keep the original customer")
 
     priced_items, subtotal, labour_total, installation_total, tax_total, cost_total = _price_items(
         db, payload.items
     )
+    before_discount = subtotal + labour_total + installation_total + payload.transport_cost + tax_total
+    if payload.discount > before_discount:
+        raise HTTPException(status_code=422, detail="Discount cannot exceed the quotation total")
     total_value = subtotal + labour_total + installation_total + payload.transport_cost + tax_total - payload.discount
     estimated_cost = cost_total + labour_total + installation_total + payload.transport_cost
     estimated_profit = total_value - estimated_cost - tax_total
@@ -163,16 +181,48 @@ def revise_quotation(quotation_id: str, payload: QuotationCreate, db: Session = 
 
 
 @router.put("/{quotation_id}", response_model=QuotationOut)
-def update_quotation(quotation_id: str, payload: QuotationUpdate, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def update_quotation(
+    quotation_id: str,
+    payload: QuotationUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     quotation = db.query(Quotation).filter(Quotation.id == quotation_id).first()
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
     data = payload.model_dump(exclude_unset=True)
+    if current_user.role != UserRole.admin and {"discount", "transport_cost"} & data.keys():
+        raise HTTPException(status_code=403, detail="Admin access required to change quotation pricing")
+    previous_transport = quotation.transport_cost
+    new_discount = data.get("discount", quotation.discount)
+    new_transport = data.get("transport_cost", quotation.transport_cost)
+    before_discount = (
+        quotation.subtotal
+        + quotation.labour_total
+        + quotation.installation_total
+        + new_transport
+        + quotation.tax_total
+    )
+    if new_discount > before_discount:
+        raise HTTPException(status_code=422, detail="Discount cannot exceed the quotation total")
     if data.get("status") == "Sent":
         quotation.sent_at = datetime.utcnow()
         quotation.next_follow_up = datetime.utcnow() + timedelta(days=2)
     for field, value in data.items():
         setattr(quotation, field, value)
+    if "discount" in data or "transport_cost" in data:
+        quotation.total_value = round(before_discount - new_discount, 2)
+        quotation.estimated_cost = round(
+            quotation.estimated_cost - previous_transport + new_transport, 2
+        )
+        quotation.estimated_profit = round(
+            quotation.total_value - quotation.estimated_cost - quotation.tax_total, 2
+        )
+        quotation.margin_percent = (
+            round(quotation.estimated_profit / quotation.total_value * 100, 2)
+            if quotation.total_value
+            else 0
+        )
     db.commit()
     db.refresh(quotation)
     quotation.items = db.query(QuotationItem).filter(QuotationItem.quotation_id == quotation.id).all()
@@ -180,11 +230,18 @@ def update_quotation(quotation_id: str, payload: QuotationUpdate, db: Session = 
 
 
 @router.post("/{quotation_id}/check-discount")
-def check_discount(quotation_id: str, target_price: float, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def check_discount(
+    quotation_id: str,
+    target_price: float,
+    db: Session = Depends(get_db),
+    _=Depends(require_admin),
+):
     """AI Margin & Discount Agent: validates a proposed discounted price against real economics."""
     quotation = db.query(Quotation).filter(Quotation.id == quotation_id).first()
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
+    if target_price < 0 or not float("-inf") < target_price < float("inf"):
+        raise HTTPException(status_code=422, detail="Target price must be a finite non-negative amount")
 
     min_safe_price = round(quotation.estimated_cost * 1.08, 2)  # protect an 8% minimum margin
     profit_at_target = round(target_price - quotation.estimated_cost, 2)

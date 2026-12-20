@@ -4,6 +4,7 @@ import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input, Label } from '../components/ui/Input'
 import { Modal } from '../components/ui/Modal'
+import { useAuth } from '../lib/auth'
 
 type Product = {
   id: string; name: string; category?: string; unit: string
@@ -17,6 +18,8 @@ const EMPTY = {
 }
 
 export default function Products() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [products, setProducts] = useState<Product[]>([])
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(EMPTY)
@@ -49,7 +52,7 @@ export default function Products() {
           <h1 className="text-2xl font-semibold text-ink">Price Master</h1>
           <p className="text-ink-400 text-sm mt-1">The single source of truth quotations are priced from. AI never invents a price.</p>
         </div>
-        <Button onClick={() => setOpen(true)}>+ Add Product</Button>
+        {isAdmin && <Button onClick={() => setOpen(true)}>+ Add Product</Button>}
       </div>
 
       <Card className="p-0 overflow-hidden">
@@ -79,6 +82,8 @@ export default function Products() {
           </tbody>
         </table>
       </Card>
+
+      {!isAdmin && <p className="mt-3 text-xs text-ink-400">Only administrators can change product prices.</p>}
 
       <Modal open={open} onClose={() => setOpen(false)} title="Add Product" wide>
         <div className="grid grid-cols-2 gap-4">

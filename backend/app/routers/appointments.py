@@ -4,7 +4,7 @@ from typing import Optional
 from app.db.session import get_db
 from app.models.appointment import Appointment
 from app.schemas.appointment import AppointmentCreate, AppointmentUpdate, AppointmentOut
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/appointments", tags=["appointments"])
 
@@ -43,7 +43,7 @@ def update_appointment(
 
 
 @router.delete("/{appointment_id}")
-def delete_appointment(appointment_id: str, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def delete_appointment(appointment_id: str, db: Session = Depends(get_db), _=Depends(require_admin)):
     appt = db.query(Appointment).filter(Appointment.id == appointment_id).first()
     if not appt:
         raise HTTPException(status_code=404, detail="Appointment not found")

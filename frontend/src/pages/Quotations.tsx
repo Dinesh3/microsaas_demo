@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button'
 import { Input, Label, Select } from '../components/ui/Input'
 import { Badge } from '../components/ui/Badge'
 import { Modal } from '../components/ui/Modal'
+import { useAuth } from '../lib/auth'
 
 type Customer = { id: string; name: string }
 type Product = { id: string; name: string; unit: string; standard_selling_price: number }
@@ -17,6 +18,8 @@ type Quotation = {
 const STATUSES = ['Draft', 'Generated', 'Sent', 'Viewed', 'Follow-up Required', 'Negotiation', 'Revision Required', 'Accepted', 'Rejected', 'Expired', 'Converted to Project']
 
 export default function Quotations() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [quotations, setQuotations] = useState<Quotation[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -125,7 +128,7 @@ export default function Quotations() {
                 </td>
                 <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
                   <Button variant="ghost" className="!px-2 !py-1 !text-xs" onClick={() => downloadPdf(q.id, q.quotation_number)}>PDF</Button>
-                  <Button variant="ghost" className="!px-2 !py-1 !text-xs" onClick={() => { setTargetPrice(''); setCheckModal({ id: q.id, result: null }) }}>Check discount</Button>
+                  {isAdmin && <Button variant="ghost" className="!px-2 !py-1 !text-xs" onClick={() => { setTargetPrice(''); setCheckModal({ id: q.id, result: null }) }}>Check discount</Button>}
                 </td>
               </tr>
             ))}
@@ -165,7 +168,11 @@ export default function Quotations() {
 
           <div className="grid grid-cols-2 gap-4">
             <div><Label>Transport Cost (₹)</Label><Input type="number" value={transport} onChange={(e) => setTransport(e.target.value)} /></div>
-            <div><Label>Discount (₹)</Label><Input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} /></div>
+            {isAdmin ? (
+              <div><Label>Discount (₹)</Label><Input type="number" min={0} value={discount} onChange={(e) => setDiscount(e.target.value)} /></div>
+            ) : (
+              <p className="col-span-2 text-xs text-ink-400">Discounts require administrator approval.</p>
+            )}
           </div>
         </div>
         <div className="mt-6 flex justify-end gap-2">

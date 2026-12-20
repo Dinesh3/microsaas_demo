@@ -4,7 +4,7 @@ from typing import Optional
 from app.db.session import get_db
 from app.models.task import Task
 from app.schemas.task import TaskCreate, TaskUpdate, TaskOut
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
 
@@ -39,7 +39,7 @@ def update_task(task_id: str, payload: TaskUpdate, db: Session = Depends(get_db)
 
 
 @router.delete("/{task_id}")
-def delete_task(task_id: str, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def delete_task(task_id: str, db: Session = Depends(get_db), _=Depends(require_admin)):
     task = db.query(Task).filter(Task.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")

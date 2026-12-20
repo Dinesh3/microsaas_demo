@@ -1,19 +1,27 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional, List
 from datetime import datetime
 
+from app.models.quotation import QuotationStatus
+
 
 class ProductBase(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=160)
     category: Optional[str] = None
-    unit: str = "Sq Ft"
-    purchase_cost: float = 0
-    standard_selling_price: float = 0
-    minimum_selling_price: float = 0
-    labour_cost: float = 0
-    installation_cost: float = 0
-    tax_percent: float = 0
+    unit: str = Field(default="Sq Ft", min_length=1, max_length=40)
+    purchase_cost: float = Field(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    standard_selling_price: float = Field(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    minimum_selling_price: float = Field(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    labour_cost: float = Field(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    installation_cost: float = Field(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    tax_percent: float = Field(default=0, ge=0, le=100, allow_inf_nan=False)
     supplier: Optional[str] = None
+
+    @model_validator(mode="after")
+    def minimum_price_not_above_standard(self):
+        if self.minimum_selling_price > self.standard_selling_price:
+            raise ValueError("Minimum selling price cannot exceed standard selling price")
+        return self
 
 
 class ProductCreate(ProductBase):
@@ -28,11 +36,10 @@ class ProductOut(ProductBase):
 
 
 class QuotationItemIn(BaseModel):
-    product_id: Optional[str] = None
-    product_name: str
-    quantity: float
+    product_id: str = Field(min_length=1)
+    product_name: str = Field(min_length=1, max_length=160)
+    quantity: float = Field(gt=0, le=1_000_000, allow_inf_nan=False)
     unit: str = "Sq Ft"
-    unit_price: Optional[float] = None  # if omitted, pulled from product master
 
 
 class QuotationItemOut(BaseModel):
@@ -50,18 +57,32 @@ class QuotationItemOut(BaseModel):
 
 class QuotationCreate(BaseModel):
     customer_id: str
-    items: List[QuotationItemIn]
-    transport_cost: float = 0
-    discount: float = 0
+    items: List[QuotationItemIn] = Field(min_length=1, max_length=100)
+    transport_cost: float = Field(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    discount: float = Field(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)
     notes: Optional[str] = None
-    valid_days: int = 7
+    valid_days: int = Field(default=7, ge=1, le=365)
 
 
 class QuotationUpdate(BaseModel):
-    status: Optional[str] = None
-    discount: Optional[float] = None
-    transport_cost: Optional[float] = None
+    status: Optional[QuotationStatus] = None
+    discount: Optional[float] = Field(default=None, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    transport_cost: Optional[float] = Field(default=None, ge=0, le=1_000_000_000, allow_inf_nan=False)
     notes: Optional[str] = None
+
+    @field_validator("discount", "transport_cost", mode="before")
+    @classmethod
+    def monetary_updates_cannot_be_null(cls, value):
+        if value is None:
+            raise ValueError("Pricing values cannot be null")
+        return value
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def status_cannot_be_null(cls, value):
+        if value is None:
+            raise ValueError("Quotation status cannot be null")
+        return value
 
 
 class QuotationOut(BaseModel):
